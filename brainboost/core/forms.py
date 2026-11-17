@@ -123,12 +123,12 @@ def _validate_tax_number(value: str) -> str:
     tax_number = (value or "").strip()
     if not tax_number:
         return ""
-    if re.fullmatch(r"\d{2}/\d{3}/\d{5}", tax_number):
+    if re.fullmatch(r"\d+/\d+/\d+", tax_number):
         return tax_number
     if re.fullmatch(r"\d{13}", tax_number):
         return tax_number
     raise ValidationError(
-        "Bitte gib die Steuernummer im Format 12/345/67890 oder als 13-stelliges ELSTER-/Bundesformat ein."
+        "Bitte gib die Steuernummer als Ziffern mit genau zwei Schrägstrichen oder als 13-stelliges ELSTER-/Bundesformat ein."
     )
 
 

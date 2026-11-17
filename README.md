@@ -318,3 +318,31 @@ angelegt; E-Mail-Fehler nach dem Speichern werden gesondert gemeldet.
 python brainboost/manage.py test core.test_family_accounts --noinput
 node --test scripts/tests/family_accounts.test.cjs
 ```
+
+## Kalenderdateien für Kennenlerngespräche
+
+Beim Planen oder Verschieben eines Kennenlerngesprächs in der Leadzentrale
+enthält die Einladung eine `.ics`-Datei mit Beginn, Ende (30 Minuten Dauer)
+und BigBlueButton-Link. Die Einladung erklärt den Import in einen Kalender.
+UTC-Zeitangaben vermeiden Unklarheiten durch Sommer- und Winterzeit.
+Terminverschiebungen verwenden dieselbe Kalender-UID mit neuer Exportversion;
+die Datei muss erneut geöffnet beziehungsweise importiert werden. Eine
+laufende Kalendersynchronisierung oder automatische Aktualisierung wird nicht
+zugesagt, da das Verhalten vom verwendeten Kalender abhängt.
+
+Die in `LEAD_NOTIFICATION_EMAIL` konfigurierten internen Empfänger erhalten
+jeweils eine separate E-Mail und eine Kalenderdatei mit allen Lead-Feldern,
+einschließlich interner Notizen und Herkunftsdaten, sowie einem Link zur
+Leadzentrale. Dafür einen internen Kalender verwenden. Bei leerer Einstellung
+wird die vorhandene Empfänger-Fallbacklogik für Lead-Mails verwendet.
+Lead-Informationen stehen ausschließlich in der internen Kalenderdatei, nicht
+im Mailtext, im Betreff oder in der externen Kalenderdatei. Die Mailtexte
+enthalten nur Datum, Uhrzeit, Dauer, BBB-Link und den Hinweis zum Kalenderimport.
+
+Scheitert der externe Versand, wird der Terminstatus nicht geändert.
+Scheitert nur eine interne Kopie, bleibt der extern bestätigte Termin gespeichert;
+die Leadzentrale meldet die betroffenen Empfänger zur Nachbearbeitung.
+
+```bash
+python brainboost/manage.py test core.test_lead_meetings core.tests.LeadAdminToolsTests --noinput
+```

@@ -1,0 +1,9 @@
+{% extends "emails/base.html" %}
+{% block content %}
+<p>{% if is_rescheduled %}Das Kennenlerngespräch wurde verschoben.{% else %}Ein Kennenlerngespräch wurde vereinbart.{% endif %}</p>
+<p><strong>Datum:</strong> {{ meeting_date }}<br>
+<strong>Uhrzeit:</strong> {{ meeting_time }} Uhr<br>
+<strong>Dauer:</strong> {{ duration_minutes }} Minuten</p>
+<p>Mit der angehängten Kalenderdatei (.ics) kannst du den Termin zu Google Kalender, Apple Kalender oder einem anderen Kalender hinzufügen. Die Termindetails enthalten die vollständigen Lead-Informationen einschließlich interner Notizen. Bitte verwende dafür einen internen Kalender.</p>
+<p><a href="{{ meeting_url }}">Kennenlerngespräch über BigBlueButton beitreten</a></p>
+{% endblock %}

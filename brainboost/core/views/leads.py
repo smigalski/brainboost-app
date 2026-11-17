@@ -1,6 +1,8 @@
 from .common import *
 from django.utils.dateparse import parse_datetime
 from django.core.exceptions import ValidationError
+from ..lead_meetings import MEETING_DURATION_MINUTES, lead_meeting_details, meeting_calendar
+from ..notifications import _lead_operator_recipients, _build_absolute_app_url
 from ..models import LeadStatusEmail
 from ..tutor_applications import WAITLIST_STATUSES, deliver_application_email, validate_application_transition
 
@@ -13,7 +15,7 @@ def _send_lead_meeting_invitation(
     meeting_at,
     *,
     is_rescheduled: bool = False,
-) -> None:
+) -> list[str]:
     tutor_email = ""
     if lead.converted_tutor_id:
         tutor_email = lead.converted_tutor.user.email
@@ -35,6 +37,7 @@ def _send_lead_meeting_invitation(
         "meeting_date": local_meeting_at.strftime("%d.%m.%Y"),
         "meeting_time": local_meeting_at.strftime("%H:%M"),
         "is_rescheduled": is_rescheduled,
+        "duration_minutes": MEETING_DURATION_MINUTES,
     }
     text_body = render_to_string("emails/tutor_meeting_invitation.txt", context)
     html_body = render_to_string("emails/tutor_meeting_invitation.html", context)
@@ -46,8 +49,51 @@ def _send_lead_meeting_invitation(
         reply_to=_default_mail_reply_to(),
     )
     message.attach_alternative(html_body, "text/html")
+    stamp = timezone.now()
+    external_details = (
+        f"Kennenlerngespräch mit BrainBoost\nDauer: {MEETING_DURATION_MINUTES} Minuten\n"
+        f"Teilnahme über BigBlueButton: {meeting_url}"
+    )
+    filename = f"brainboost-kennenlernen-{lead.pk}.ics"
+    message.attach(filename, meeting_calendar(lead, meeting_at, meeting_url, external_details, stamp=stamp, include_lead_name=False), "text/calendar")
     if message.send() == 0:
         raise RuntimeError("email_send_failed")
+
+    details = lead_meeting_details(lead, meeting_at)
+    details.append(("Einladung versendet an", recipient))
+    dashboard_url = _build_absolute_app_url(f"{reverse('lead_dashboard')}?lead_id={lead.pk}")
+    internal_context = {
+        **context, "heading": subject,
+    }
+    internal_description = (
+        f"Kennenlerngespräch mit {lead.name}\nDauer: {MEETING_DURATION_MINUTES} Minuten\n"
+        f"BigBlueButton: {meeting_url}\nLeadzentrale: {dashboard_url}\n\n"
+        + "\n".join(f"{label}: {value}" for label, value in details)
+    )
+    internal_calendar = meeting_calendar(lead, meeting_at, meeting_url, internal_description, stamp=stamp)
+    failed_recipients = []
+    recipients = list(dict.fromkeys(_lead_operator_recipients()))
+    if not recipients:
+        logger.error("Keine interne Empfängeradresse für Kennenlerngespräche konfiguriert.")
+        return ["BrainBoost (interne Empfängeradresse fehlt)"]
+    for operator in recipients:
+        try:
+            internal_message = EmailMultiAlternatives(
+                subject,
+                render_to_string("emails/lead_meeting_internal.txt", internal_context),
+                getattr(settings, "DEFAULT_FROM_EMAIL", "no-reply@brainboost.local"),
+                [operator], reply_to=_default_mail_reply_to(),
+            )
+            internal_message.attach_alternative(
+                render_to_string("emails/lead_meeting_internal.html", internal_context), "text/html",
+            )
+            internal_message.attach(filename, internal_calendar, "text/calendar")
+            if internal_message.send() == 0:
+                raise RuntimeError("internal_meeting_email_send_failed")
+        except Exception:
+            logger.exception("Interne Kennenlern-Einladung konnte nicht an %s versendet werden.", operator)
+            failed_recipients.append(operator)
+    return failed_recipients
 
 
 def _meeting_at_from_request(request):
@@ -356,6 +402,7 @@ def lead_update_status(request, lead_id):
     meeting_url = getattr(settings, "LEAD_MEETING_BBB_URL", "").strip()
     meeting_at = _meeting_at_from_request(request) if invite_to_meeting else None
 
+    failed_meeting_copies = []
     if invite_to_meeting:
         if lead.role == Lead.Role.TUTOR and tutor_profile is None:
             messages.error(
@@ -376,7 +423,7 @@ def lead_update_status(request, lead_id):
             )
             return redirect(next_url)
         try:
-            _send_lead_meeting_invitation(
+            failed_meeting_copies = _send_lead_meeting_invitation(
                 lead,
                 meeting_at,
                 is_rescheduled=is_rescheduled,
@@ -403,6 +450,14 @@ def lead_update_status(request, lead_id):
                 "und der Versand kann erneut versucht werden.",
             )
             return redirect(next_url)
+
+    if failed_meeting_copies:
+        messages.warning(
+            request,
+            "Die Einladung an den Lead wurde versendet. Die interne Kalender-Mail konnte nicht an alle "
+            "Empfänger versendet werden: " + ", ".join(failed_meeting_copies)
+            + ". Bitte den internen Versand nachholen.",
+        )
 
     with transaction.atomic():
         update_fields = ["status", "updated_at"]

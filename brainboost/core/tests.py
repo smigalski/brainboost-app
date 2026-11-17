@@ -1150,6 +1150,7 @@ class LeadAdminToolsTests(TestCase):
         MAILERS={"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}},
         DEFAULT_FROM_EMAIL="BrainBoost <brainboost@example.com>",
         DEFAULT_REPLY_TO_EMAIL="brainboost@example.com",
+        LEAD_NOTIFICATION_EMAIL="operator@example.com",
         LEAD_MEETING_BBB_URL="https://bbb.hawk.de/rooms/tex-roa-yer-dj4/join",
     )
     def test_contacted_tutor_is_invited_when_appointment_is_planned(self):
@@ -1194,7 +1195,7 @@ class LeadAdminToolsTests(TestCase):
             tutor_profile.bbb_link,
             "https://bbb.hawk.de/rooms/tex-roa-yer-dj4/join",
         )
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)
         self.assertEqual(mail.outbox[0].to, ["tina.meeting@example.com"])
         self.assertIn("Einladung zum Kennenlerngespräch", mail.outbox[0].subject)
         self.assertIn("https://bbb.hawk.de/rooms/tex-roa-yer-dj4/join", mail.outbox[0].body)
@@ -1250,6 +1251,7 @@ class LeadAdminToolsTests(TestCase):
         MAILERS={"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}},
         DEFAULT_FROM_EMAIL="BrainBoost <brainboost@example.com>",
         DEFAULT_REPLY_TO_EMAIL="brainboost@example.com",
+        LEAD_NOTIFICATION_EMAIL="operator@example.com",
         LEAD_MEETING_BBB_URL="https://bbb.hawk.de/rooms/tex-roa-yer-dj4/join",
     )
     def test_parent_and_student_leads_receive_automatic_meeting_invitation(self):
@@ -1280,14 +1282,15 @@ class LeadAdminToolsTests(TestCase):
                 lead.refresh_from_db()
                 self.assertEqual(lead.status, Lead.Status.APPOINTMENT_PLANNED)
                 self.assertEqual(lead.appointment_at, meeting_at)
-                self.assertEqual(mail.outbox[-1].to, [lead.email])
-                self.assertIn(meeting_at.strftime("%d.%m.%Y"), mail.outbox[-1].body)
-        self.assertEqual(len(mail.outbox), 2)
+                self.assertEqual(mail.outbox[-2].to, [lead.email])
+                self.assertIn(meeting_at.strftime("%d.%m.%Y"), mail.outbox[-2].body)
+        self.assertEqual(len(mail.outbox), 4)
 
     @override_settings(
         MAILERS={"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}},
         DEFAULT_FROM_EMAIL="BrainBoost <brainboost@example.com>",
         DEFAULT_REPLY_TO_EMAIL="brainboost@example.com",
+        LEAD_NOTIFICATION_EMAIL="operator@example.com",
         LEAD_MEETING_BBB_URL="https://bbb.hawk.de/rooms/tex-roa-yer-dj4/join",
     )
     def test_planned_meeting_can_be_rescheduled_and_sends_updated_invitation(self):
@@ -1317,7 +1320,7 @@ class LeadAdminToolsTests(TestCase):
         self.assertRedirects(response, reverse("lead_dashboard"))
         lead.refresh_from_db()
         self.assertEqual(lead.appointment_at, new_meeting_at)
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)
         self.assertIn("Neuer Termin", mail.outbox[0].subject)
         self.assertIn(new_meeting_at.strftime("%d.%m.%Y"), mail.outbox[0].body)
         self.assertIn(new_meeting_at.strftime("%H:%M"), mail.outbox[0].body)
@@ -2375,12 +2378,14 @@ class TutorProfileBankFieldValidationTests(TestCase):
         self.assertEqual(form.cleaned_data["bic"], "DEUTDEFFXXX")
 
     def test_profile_form_accepts_normal_tax_number_format(self):
-        data = self._base_form_data()
-        data["tax_number"] = "12/345/67890"
-        form = TutorProfileForm(data=data, user=self.user)
+        for tax_number in ["12/345/67890", "123/456/78901", "1/2/3"]:
+            with self.subTest(tax_number=tax_number):
+                data = self._base_form_data()
+                data["tax_number"] = tax_number
+                form = TutorProfileForm(data=data, user=self.user)
 
-        self.assertTrue(form.is_valid(), form.errors)
-        self.assertEqual(form.cleaned_data["tax_number"], "12/345/67890")
+                self.assertTrue(form.is_valid(), form.errors)
+                self.assertEqual(form.cleaned_data["tax_number"], tax_number)
 
     def test_profile_form_accepts_13_digit_tax_number_format(self):
         data = self._base_form_data()
@@ -2391,12 +2396,14 @@ class TutorProfileBankFieldValidationTests(TestCase):
         self.assertEqual(form.cleaned_data["tax_number"], "1234567890123")
 
     def test_profile_form_rejects_invalid_tax_number_format(self):
-        data = self._base_form_data()
-        data["tax_number"] = "123/45"
-        form = TutorProfileForm(data=data, user=self.user)
+        for tax_number in ["123/45", "1/2/3/4", "12/abc/345", "12/34-5/678", "1//3", "123456789012", "12345678901234"]:
+            with self.subTest(tax_number=tax_number):
+                data = self._base_form_data()
+                data["tax_number"] = tax_number
+                form = TutorProfileForm(data=data, user=self.user)
 
-        self.assertFalse(form.is_valid())
-        self.assertIn("tax_number", form.errors)
+                self.assertFalse(form.is_valid())
+                self.assertIn("tax_number", form.errors)
 
     def test_profile_form_allows_empty_tax_number_when_questionnaire_is_pending(self):
         data = self._base_form_data()
