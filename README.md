@@ -162,6 +162,19 @@ Danach Web-App in PythonAnywhere neu laden.
 PythonAnywhere muss für diese Version mit Python 3.13 und PostgreSQL 16 laufen.
 Web-App, virtuelle Umgebung und Tasks müssen dieselbe Python-Version verwenden.
 
+## Kontensuche und Einladungen
+
+Unter **Admin-Zentrale → Kontensuche** finden AdministratorInnen alle
+Benutzerkonten nach Name, E-Mail-Adresse oder Benutzername. Elternkonten sind
+auch über den Namen ihres Kindes auffindbar. Der Kontotyp lässt sich filtern;
+Lead-Einträge oder eigene TutorInnen-Zuweisungen sind dafür nicht erforderlich.
+
+**Einladung erneut senden** schickt einen frischen Link zum Passwortsetzen an
+die angezeigte Konto-E-Mail-Adresse. Das bestehende Konto und seine Zuordnungen
+bleiben erhalten. Bei fehlender E-Mail-Adresse oder deaktiviertem Konto ist
+kein Versand möglich. Nach dem Versand bleiben Suche, Filter und Ergebnisseite
+erhalten; Versandfehler werden angezeigt.
+
 ## Bewerbungen, Absagen und TutorInnen-Warteliste
 
 In der **Lead-Zentrale** (oder im Django-Admin beim zugehörigen **Lead**) steuert

@@ -26,6 +26,7 @@ urlpatterns = [
     path("preise/", views.pricing, name="pricing"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("admins/", views.admin_tasks, name="admin_tasks"),
+    path("admins/konten/", views.admin_accounts, name="admin_accounts"),
     path("admins/leads/", views.lead_dashboard, name="lead_dashboard"),
     path("admins/leads/<int:lead_id>/kontaktieren/", views.lead_mark_contacted, name="lead_mark_contacted"),
     path("admins/leads/<int:lead_id>/status/", views.lead_update_status, name="lead_update_status"),

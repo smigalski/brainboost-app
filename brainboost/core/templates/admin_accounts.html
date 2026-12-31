@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}BrainBoost | Kontensuche{% endblock %}
+{% block page_class %}page--admin{% endblock %}
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'core/admin_workspace.css' %}?v=2">
+{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+    <header class="admin-page-header">
+        <div class="admin-page-header__copy">
+            <span class="admin-eyebrow">Konten und Einladungen</span>
+            <h1>Kontensuche</h1>
+            <p>Alle Benutzerkonten finden und bei Bedarf einen neuen Link zum Passwortsetzen senden.</p>
+        </div>
+    </header>
+
+    {% include "partials/admin_workspace_nav.html" with active_admin_page="accounts" %}
+
+    <section class="admin-panel" aria-labelledby="account-search-heading">
+        <div class="admin-section-heading">
+            <div>
+                <h2 id="account-search-heading">Konto finden</h2>
+                <p>Suche nach Name, E-Mail-Adresse oder Benutzername. Elternkonten findest du auch über den Namen ihres Kindes.</p>
+            </div>
+        </div>
+        <form class="admin-filter-form" method="get" action="{% url 'admin_accounts' %}">
+            <label class="admin-field admin-account-search-field">
+                Suchbegriff
+                <input type="search" name="q" value="{{ query }}" maxlength="200" placeholder="Name, E-Mail oder Benutzername">
+            </label>
+            <label class="admin-field">
+                Kontotyp
+                <select name="role">
+                    <option value="">Alle Kontotypen</option>
+                    {% for value, label in role_choices %}
+                        <option value="{{ value }}"{% if role == value %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button class="admin-button" type="submit">Konten suchen</button>
+            {% if query or role %}
+                <a class="admin-button admin-button--secondary" href="{% url 'admin_accounts' %}">Zurücksetzen</a>
+            {% endif %}
+        </form>
+    </section>
+
+    <section class="admin-panel" aria-labelledby="account-results-heading">
+        <div class="admin-section-heading">
+            <div>
+                <h2 id="account-results-heading">{{ page_obj.paginator.count }} {% if page_obj.paginator.count == 1 %}Konto{% else %}Konten{% endif %} gefunden</h2>
+                <p>Die Einladung geht an die angezeigte E-Mail-Adresse. Das bestehende Konto und seine Zuordnungen bleiben erhalten.</p>
+            </div>
+        </div>
+        <div class="admin-table-wrap">
+            <table class="admin-table admin-account-table">
+                <thead>
+                    <tr><th scope="col">Konto</th><th scope="col">E-Mail-Adresse</th><th scope="col">Kontotyp</th><th scope="col">Verknüpfungen</th><th scope="col">Einladung</th></tr>
+                </thead>
+                <tbody>
+                    {% for account in page_obj %}
+                        <tr>
+                            <td>
+                                <strong>{{ account.display_name }}</strong><br>
+                                <span class="muted">{{ account.username }}</span><br>
+                                {% if not account.is_active %}
+                                    <span class="muted">Konto deaktiviert</span>
+                                {% elif account.has_usable_password %}
+                                    <span class="muted">Passwort gesetzt</span>
+                                {% else %}
+                                    <span class="muted">Einrichtung offen</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ account.email|default:"Keine E-Mail-Adresse hinterlegt" }}</td>
+                            <td>{% if account.role == "parent" %}Elternteil{% else %}{{ account.get_role_display }}{% endif %}</td>
+                            <td>
+                                {% if account.role == "parent" %}
+                                    {% for student in account.parent_profile.students.all %}
+                                        <div>{{ student.user.display_name }}</div>
+                                    {% empty %}
+                                        <span class="muted">Kein Lernprofil zugeordnet</span>
+                                    {% endfor %}
+                                {% elif account.role == "student" or account.role == "independent_student" %}
+                                    {% for parent in account.student_profile.parents.all %}
+                                        <div>Eltern: {{ parent.user.display_name }}</div>
+                                    {% endfor %}
+                                    {% for tutor in account.student_profile.assigned_tutors.all %}
+                                        <div>TutorIn: {{ tutor.user.display_name }}</div>
+                                    {% empty %}
+                                        <span class="muted">Keine TutorIn zugewiesen</span>
+                                    {% endfor %}
+                                {% else %}
+                                    <span class="muted">–</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if not account.is_active %}
+                                    <span class="muted">Versand bei deaktiviertem Konto nicht möglich</span>
+                                {% elif account.email %}
+                                    <form method="post" action="{% url 'resend_set_password_email' account.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                        <button class="admin-button" type="submit" aria-label="Einladung erneut an {{ account.display_name }} senden">Einladung erneut senden</button>
+                                    </form>
+                                {% else %}
+                                    <span class="muted">E-Mail-Adresse erforderlich</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td class="admin-empty-state" colspan="5">Keine Konten gefunden. Prüfe den Suchbegriff oder den Kontotyp.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.has_other_pages %}
+            <nav class="admin-account-pagination" aria-label="Ergebnisseiten">
+                {% if page_obj.has_previous %}
+                    <a class="admin-button admin-button--secondary" href="?{{ search_querystring }}&amp;page={{ page_obj.previous_page_number }}">Zurück</a>
+                {% endif %}
+                <span>Seite {{ page_obj.number }} von {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}
+                    <a class="admin-button admin-button--secondary" href="?{{ search_querystring }}&amp;page={{ page_obj.next_page_number }}">Weiter</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

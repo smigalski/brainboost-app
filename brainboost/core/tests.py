@@ -1792,6 +1792,7 @@ class AdminHubTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         expected_links = {
+            "Kontensuche": reverse("admin_accounts"),
             "Kampagnen-Link bauen": reverse("campaign_link_builder"),
             "Meta-Ads-Struktur": reverse("meta_ads_guide"),
             "Django-Admin": reverse("admin:index"),
@@ -1821,6 +1822,7 @@ class AdminHubTests(TestCase):
 
         for page_name in (
             "admin_tasks",
+            "admin_accounts",
             "campaign_link_builder",
             "meta_ads_guide",
             "lead_dashboard",
@@ -1829,6 +1831,7 @@ class AdminHubTests(TestCase):
                 response = self.client.get(reverse(page_name))
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, reverse("admin_tasks"))
+                self.assertContains(response, reverse("admin_accounts"))
                 self.assertContains(response, reverse("campaign_link_builder"))
                 self.assertContains(response, reverse("meta_ads_guide"))
                 self.assertContains(response, reverse("admin:index"))

@@ -6,6 +6,11 @@
     >Übersicht</a>
     <a
         class="admin-workspace-nav__link"
+        href="{% url 'admin_accounts' %}"
+        {% if active_admin_page == "accounts" %}aria-current="page"{% endif %}
+    >Kontensuche</a>
+    <a
+        class="admin-workspace-nav__link"
         href="{% url 'campaign_link_builder' %}"
         {% if active_admin_page == "campaign_link" %}aria-current="page"{% endif %}
     >Kampagnen-Link</a>

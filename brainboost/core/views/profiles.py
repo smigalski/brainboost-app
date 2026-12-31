@@ -332,6 +332,9 @@ def resend_set_password_email(request, user_id):
         next_url = reverse("dashboard")
 
     user = get_object_or_404(CustomUser, pk=user_id)
+    if not user.is_active:
+        messages.error(request, "Für deaktivierte Konten können keine Einladungen versendet werden.")
+        return redirect(next_url)
     try:
         _send_set_password_email(request, user)
     except ValueError:
@@ -339,12 +342,12 @@ def resend_set_password_email(request, user_id):
             request,
             "Für diesen Nutzer ist keine E-Mail-Adresse hinterlegt.",
         )
-    except Exception as exc:
+    except Exception:
         logger.exception("Erneuter Versand der Passwort-Mail fehlgeschlagen")
         messages.error(
             request,
             "Die Passwort-Mail konnte nicht erneut versendet werden. "
-            f"Fehler: {exc.__class__.__name__} ({exc})",
+            "Bitte prüfe die Mail-Konfiguration und versuche es erneut.",
         )
     else:
         messages.success(

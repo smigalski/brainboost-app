@@ -418,6 +418,23 @@
     gap: 10px;
 }
 
+.admin-account-search-field {
+    flex: 1 1 280px;
+}
+
+.admin-account-table td {
+    overflow-wrap: anywhere;
+}
+
+.admin-account-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 20px;
+}
+
 .admin-field {
     display: grid;
     gap: 6px;

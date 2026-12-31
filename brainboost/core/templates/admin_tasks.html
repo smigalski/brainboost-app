@@ -13,7 +13,7 @@
         <div class="admin-page-header__copy">
             <span class="admin-eyebrow">Interner Arbeitsbereich</span>
             <h1>Admin-Zentrale</h1>
-            <p>Leads bearbeiten, Kampagnen vorbereiten und die WebApp verwalten – alle wichtigen Werkzeuge an einem Ort.</p>
+            <p>Konten finden, Einladungen senden, Leads bearbeiten und die WebApp verwalten – alle wichtigen Werkzeuge an einem Ort.</p>
         </div>
         <div class="admin-header-status" aria-label="Lead-Übersicht">
             <div class="admin-header-status__item">
@@ -46,6 +46,17 @@
                     <h2>Lead-Zentrale</h2>
                     <p>Neue Anfragen priorisieren, Kontakt aufnehmen, Status pflegen und Kampagnen auswerten.</p>
                     <span class="admin-tool-card__action">Leads bearbeiten</span>
+                </span>
+            </a>
+
+            <a class="admin-tool-card" href="{% url 'admin_accounts' %}">
+                <span class="admin-tool-card__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"></circle><path d="m15 15 6 6"></path></svg>
+                </span>
+                <span class="admin-tool-card__content">
+                    <h2>Kontensuche</h2>
+                    <p>Alle Benutzerkonten nach Name oder E-Mail finden und Einrichtungslinks erneut senden.</p>
+                    <span class="admin-tool-card__action">Konten und Einladungen öffnen</span>
                 </span>
             </a>
 
